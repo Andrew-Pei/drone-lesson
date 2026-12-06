@@ -218,6 +218,11 @@ cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
 const C={bg:'#0d1628',text:'#e9f1ff',muted:'#94a8cc',cyan:'#37e2d5',orange:'#ff9f43',
   blue:'#5b9dff',green:'#7ee787',red:'#ff6b7a',gold:'#ffd166',line:'#263a60'};
 const F='"PingFang SC","Microsoft YaHei",sans-serif';
+/* 四种桨叶剖面共用同一套几何（弦长 300，中心为原点）：小图 SVG 与放大图 canvas 同源 */
+const FOIL='M-150 0 C-120 -60 -10 -46 150 0 Q0 10 -150 0Z';        // 上凸下平（翼型）
+const FOIL_SYM='M-150 0 C-120 -46 -10 -46 150 0 C-10 46 -120 46 -150 0Z'; // 上下对称
+const FOIL_FLAT='M-150 -6 H150 V6 H-150 Z';                          // 平板条
+const P_FOIL=new Path2D(FOIL), P_SYM=new Path2D(FOIL_SYM), P_FLAT=new Path2D(FOIL_FLAT);
 function bg(){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
   ctx.strokeStyle='rgba(91,157,255,.06)';ctx.lineWidth=1;
   for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
@@ -328,34 +333,32 @@ const steps=[
  k:'第 2 站 · 零件', t:'哪片叶子能托起飞机？',
  brief:'四片桨叶，只有一片能把空气往下推。<em>先选，再解释。</em>',
  ctrls:()=>`<div class="grid2">
-  <button class="blade bladecard" data-act="blade" data-i="0"><svg viewBox="0 0 120 62">
-    <rect x="12" y="27" width="96" height="9" rx="2" fill="#8fa3c8"/><path d="M12 27h96" stroke="#c8d6f0" stroke-width="1"/></svg><span>A 平板条</span></button>
-  <button class="blade bladecard" data-act="blade" data-i="1"><svg viewBox="0 0 120 62">
-    <path d="M12 31 Q60 12 108 31 Q60 50 12 31Z" fill="#8fa3c8"/></svg><span>B 对称梭形</span></button>
-  <button class="blade bladecard" data-act="blade" data-i="2"><svg viewBox="0 0 120 62">
-    <path d="M14 38 Q55 14 106 22 Q70 40 14 38Z" fill="#8fa3c8"/></svg><span>C 上凸下平 · 斜角</span></button>
-  <button class="blade bladecard" data-act="blade" data-i="3"><svg viewBox="0 0 120 62">
-    <path d="M14 24 Q55 48 106 40 Q70 22 14 24Z" fill="#8fa3c8"/></svg><span>D 上下装反</span></button></div>`,
+  <button class="blade bladecard" data-act="blade" data-i="0"><svg viewBox="-165 -62 330 124">
+    <path d="${FOIL_FLAT}" fill="#8fa3c8"/></svg><span>A 平板条</span></button>
+  <button class="blade bladecard" data-act="blade" data-i="1"><svg viewBox="-165 -62 330 124">
+    <path d="${FOIL_SYM}" fill="#8fa3c8"/></svg><span>B 对称梭形</span></button>
+  <button class="blade bladecard" data-act="blade" data-i="2"><svg viewBox="-165 -62 330 124">
+    <path d="${FOIL}" fill="#8fa3c8" transform="rotate(10)"/></svg><span>C 上凸下平 · 斜角</span></button>
+  <button class="blade bladecard" data-act="blade" data-i="3"><svg viewBox="-165 -62 330 124">
+    <path d="${FOIL}" fill="#8fa3c8" transform="scale(1,-1) rotate(10)"/></svg><span>D 上下装反</span></button></div>`,
  reset:()=>{S.pick=-1;},
  draw:(dt,t)=>{bg();
    const names=['A 平板条','B 对称梭形','C 上凸下平 · 带斜角','D 上下装反'];
    const cols=['#8fa3c8','#8fa3c8',C.cyan,C.orange];
    T('叶片剖面（放大）',W/2,42,17,C.text,'center','700');
-   for(let i=0;i<5;i++){const x=170+i*105;arrow(x,110,x,180,C.blue,2);}
-   T('空气流过来 →',170,100,13,C.blue);
+   T('空气流过来 →',60,168,13,C.blue);
+   for(let i=0;i<3;i++){const y=205+i*45;arrow(60,y,180,y,C.blue,2);}
    ctx.save();ctx.translate(W/2,255);
    const p=S.pick;
    ctx.fillStyle=p<0?'#33456b':cols[p];
-   ctx.beginPath();
-   if(p===0){ctx.rect(-150,-6,300,12);}
-   else if(p===1){ctx.moveTo(-150,0);ctx.quadraticCurveTo(0,-30,150,0);ctx.quadraticCurveTo(0,30,-150,0);}
-   else if(p===3){ctx.moveTo(-150,18);ctx.quadraticCurveTo(0,-42,150,-20);ctx.quadraticCurveTo(0,2,-150,18);}
-   else{ctx.moveTo(-150,22);ctx.quadraticCurveTo(0,-42,150,-20);ctx.quadraticCurveTo(0,10,-150,22);}
-   ctx.fill();ctx.restore();
+   if(p===3)ctx.scale(1,-1);                 // 装反：同一片剖面上下翻转
+   if(p>=2||p<0)ctx.rotate(10*Math.PI/180);  // 前缘抬起，斜着切进空气
+   ctx.fill(p===0?P_FLAT:p===1?P_SYM:P_FOIL);
+   ctx.restore();
    if(p>=0){
-     T(names[p],W/2,330,15,cols[p],'center','700');
-     if(p===2){arrow(W/2,220,W/2,120,C.green,3);T('升力 ↑ 飞机被托起来',W/2,110,15,C.green,'center','700');}
-     else if(p===3){arrow(W/2,290,W/2,390,C.red,3);T('力朝下，飞不起来',W/2,410,15,C.red,'center');}
+     T(names[p],W/2,340,15,cols[p],'center','700');
+     if(p===2){arrow(620,290,620,170,C.green,3);T('升力 ↑ 飞机被托起来',620,150,15,C.green,'center','700');}
+     else if(p===3){arrow(620,220,620,350,C.red,3);T('力朝下，飞不起来',620,375,15,C.red,'center');}
      else{T('几乎没有升力',W/2,390,15,C.muted,'center');}
    }else T('← 先在左边选一片',W/2,390,15,C.gold,'center');
  }
