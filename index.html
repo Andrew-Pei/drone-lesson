@@ -61,6 +61,9 @@ button.sel,.blade.pick{border-color:var(--cyan);background:rgba(55,226,213,.12);
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .grid2 button,.grid3 button{width:100%;padding:12px 8px}
+.blade.bladecard{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;padding:9px 8px;font-size:15px;line-height:1.3;white-space:nowrap}
+.bladecard svg{width:100%;height:54px;display:block}
 .part{background:linear-gradient(155deg,rgba(120,160,220,.09),rgba(120,160,220,.02));
   border:1px solid var(--soft);border-radius:12px;padding:12px 14px}
 .part b{display:block;font-size:17px;color:var(--cyan);font-weight:700}
@@ -325,10 +328,14 @@ const steps=[
  k:'第 2 站 · 零件', t:'哪片叶子能托起飞机？',
  brief:'四片桨叶，只有一片能把空气往下推。<em>先选，再解释。</em>',
  ctrls:()=>`<div class="grid2">
-  <button class="blade" data-act="blade" data-i="0">A 平板条</button>
-  <button class="blade" data-act="blade" data-i="1">B 对称梭形</button>
-  <button class="blade" data-act="blade" data-i="2">C 上凸下平 · 带斜角</button>
-  <button class="blade" data-act="blade" data-i="3">D 上下装反</button></div>`,
+  <button class="blade bladecard" data-act="blade" data-i="0"><svg viewBox="0 0 120 62">
+    <rect x="12" y="27" width="96" height="9" rx="2" fill="#8fa3c8"/><path d="M12 27h96" stroke="#c8d6f0" stroke-width="1"/></svg><span>A 平板条</span></button>
+  <button class="blade bladecard" data-act="blade" data-i="1"><svg viewBox="0 0 120 62">
+    <path d="M12 31 Q60 12 108 31 Q60 50 12 31Z" fill="#8fa3c8"/></svg><span>B 对称梭形</span></button>
+  <button class="blade bladecard" data-act="blade" data-i="2"><svg viewBox="0 0 120 62">
+    <path d="M14 38 Q55 14 106 22 Q70 40 14 38Z" fill="#8fa3c8"/></svg><span>C 上凸下平 · 斜角</span></button>
+  <button class="blade bladecard" data-act="blade" data-i="3"><svg viewBox="0 0 120 62">
+    <path d="M14 24 Q55 48 106 40 Q70 22 14 24Z" fill="#8fa3c8"/></svg><span>D 上下装反</span></button></div>`,
  reset:()=>{S.pick=-1;},
  draw:(dt,t)=>{bg();
    const names=['A 平板条','B 对称梭形','C 上凸下平 · 带斜角','D 上下装反'];
@@ -496,6 +503,8 @@ const steps=[
  draw:(dt,t)=>{bg();
    ctx.save();ctx.translate(W/2,H/2);ctx.rotate(S.roll*.5);ctx.translate(-W/2,-H/2);
    droneTop(W/2,H/2,150,{t,dirs:[1,-1,1,-1],thr:S.bars});
+   S.bars.forEach((v,i)=>{const p=ARM[i];
+     T(Math.round(v*100)+'%',W/2+p[0]*93,H/2+p[1]*93+80,13,v>.55?C.green:C.muted,'center');});
    ctx.restore();
    if(Math.abs(S.roll)>0.03){
      const side=S.roll>0?'右侧':'左侧';
@@ -510,7 +519,7 @@ const steps=[
  ctrls:()=>`<div class="grid3">
   <button data-act="cmd" data-c="f">↑ 前进</button><button data-act="cmd" data-c="b">↓ 后退</button>
   <button data-act="cmd" data-c="l">← 左移</button><button data-act="cmd" data-c="r">→ 右移</button>
-  <button data-act="cmd" data-c="cw">↻ 自转</button><button data-act="cmd" data-c="ccw">↺ 自转</button>
+  <button data-act="cmd" data-c="cw">↻ 顺时针</button><button data-act="cmd" data-c="ccw">↺ 逆时针</button>
   <button class="primary sel" data-act="cmd" data-c="h">悬停</button></div>`,
  reset:()=>{S.cmd='h';S.bars=[.5,.5,.5,.5];S.yaw=0;S.dx=0;S.dy=0;},
  tick:(dt)=>{
