@@ -348,13 +348,15 @@ const steps=[
    T('叶片剖面（放大）',W/2,42,17,C.text,'center','700');
    T('空气流过来 →',60,168,13,C.blue);
    for(let i=0;i<3;i++){const y=205+i*45;arrow(60,y,180,y,C.blue,2);}
-   ctx.save();ctx.translate(W/2,255);
    const p=S.pick;
-   ctx.fillStyle=p<0?'#33456b':cols[p];
-   if(p===3)ctx.scale(1,-1);                 // 装反：同一片剖面上下翻转
-   if(p>=2||p<0)ctx.rotate(10*Math.PI/180);  // 前缘抬起，斜着切进空气
-   ctx.fill(p===0?P_FLAT:p===1?P_SYM:P_FOIL);
-   ctx.restore();
+   if(p>=0){                                // 选完才画剖面，避免提前剧透答案
+     ctx.save();ctx.translate(W/2,255);
+     ctx.fillStyle=cols[p];
+     if(p===3)ctx.scale(1,-1);               // 装反：同一片剖面上下翻转
+     if(p>=2)ctx.rotate(10*Math.PI/180);     // 前缘抬起，斜着切进空气
+     ctx.fill(p===0?P_FLAT:p===1?P_SYM:P_FOIL);
+     ctx.restore();
+   }
    if(p>=0){
      T(names[p],W/2,340,15,cols[p],'center','700');
      if(p===2){arrow(620,290,620,170,C.green,3);T('升力 ↑ 飞机被托起来',620,150,15,C.green,'center','700');}
@@ -371,12 +373,12 @@ const steps=[
   <button data-act="stopfly">断电重来</button></div>`,
  reset:()=>{S.fly=false;S.spin=0;S.yaw=0;S.spinV=0;},
  draw:(dt,t)=>{bg();
-   if(S.fly){S.spinV=Math.min(95,S.spinV+18*dt);S.yaw+=S.spinV*Math.PI/180*dt;}
+   if(S.fly){S.spinV=Math.min(95,S.spinV+18*dt);S.yaw-=S.spinV*Math.PI/180*dt;}
    droneTop(W/2,H/2,155,{t,yaw:S.yaw,dirs:[1,1,1,1],thr:[1,1,1,1]});
    if(S.fly){
      ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.setLineDash([6,6]);
      ctx.beginPath();ctx.arc(W/2,H/2,205,-1.2,1.2);ctx.stroke();ctx.setLineDash([]);
-     arrow(W/2+205*Math.cos(1.2),H/2+205*Math.sin(1.2),W/2+205*Math.cos(1.7),H/2+205*Math.sin(1.7),C.red,3);
+     arrow(W/2+205*Math.cos(1.2),H/2+205*Math.sin(1.2),W/2+205*Math.cos(0.7),H/2+205*Math.sin(0.7),C.red,3);
      T('机身在自转！',W/2,H-30,18,C.red,'center','700');
      T('净反扭矩 ≠ 0',W/2,72,14,C.red,'center');
    }else{T('等待通电',W/2,H-30,15,C.muted,'center');}
@@ -397,7 +399,7 @@ const steps=[
  },
  draw:(dt,t)=>{bg();
    const net=S.dirs.reduce((a,b)=>a+b,0);
-   if(net!==0)S.yaw+=net*0.28*dt;
+   if(net!==0)S.yaw-=net*0.28*dt;
    droneTop(W/2,H/2,155,{t,yaw:S.yaw,dirs:S.dirs,thr:[.8,.8,.8,.8],tags:true});
    const ok=(S.dirs[0]===S.dirs[2]&&S.dirs[1]===S.dirs[3]&&S.dirs[0]!==S.dirs[1]);
    T(ok?'✔ 对角同向、相邻反向 —— 力抵消了':'✘ 还有多余的扭矩',W/2,H-28,16,ok?C.green:C.red,'center','700');
@@ -527,7 +529,7 @@ const steps=[
  reset:()=>{S.cmd='h';S.bars=[.5,.5,.5,.5];S.yaw=0;S.dx=0;S.dy=0;},
  tick:(dt)=>{
    const M={h:[.5,.5,.5,.5],f:[.38,.38,.68,.68],b:[.68,.68,.38,.38],
-     l:[.68,.38,.38,.68],r:[.38,.68,.68,.38],cw:[.68,.38,.68,.38],ccw:[.38,.68,.38,.68]};
+     l:[.68,.38,.38,.68],r:[.38,.68,.68,.38],cw:[.38,.68,.38,.68],ccw:[.68,.38,.68,.38]};
    S.bars=M[S.cmd]||M.h;
    if(S.cmd==='cw'||S.cmd==='ccw')S.yaw+=(S.cmd==='cw'?1:-1)*.9*dt;
    if(S.cmd==='f')S.dy-=32*dt;if(S.cmd==='b')S.dy+=32*dt;
