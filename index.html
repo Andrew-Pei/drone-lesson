@@ -605,7 +605,7 @@ const steps=[
   <button data-act="stop2">断电重来</button></div>`,
  reset:()=>{S.fly=false;S.alt=0;},
  d3:true,
- tick:(dt)=>{if(S.fly)S.alt+=1.15*dt;},
+ tick:(dt)=>{if(S.fly)S.alt=Math.min(9,S.alt+1.15*dt);},
  tick3:(dt)=>{
    putDrone({alt:S.alt,pitch:S.fly?-.03:0});
    setProps(S.fly?[1,1,1,1]:[0,0,0,0],dt,[1,-1,1,-1]);
@@ -686,9 +686,9 @@ const steps=[
    else if(S.fall){S.alt=Math.max(0,S.alt-2.2*dt);S.tilt=Math.min(2.6,S.tilt+.5*dt);}},
  tick3:(dt)=>{
    if(S.fall)S.x=Math.min(1.1,S.x+.4*dt);
-   const vr=Math.min(.35,S.tilt*.30);                 /* 视觉倾角封顶，避免机体扎进地面 */
-   const dy=S.fall?Math.min(.30,(3-S.alt)*.15):0;
-   putDrone({alt:S.alt,x:S.x||0,roll:-vr,pitch:S.tilt*.10,yaw:S.tilt*.5,dy});
+   const vr=Math.min(.48,S.tilt*.30);                 /* 视觉倾角封顶，避免机体扎进地面 */
+   const dy=S.fall?Math.min(.36,(3-S.alt)*.15):0;
+   putDrone({alt:S.alt,x:S.x||0,roll:-vr,pitch:S.tilt*.10,yaw:S.tilt*.35,dy});
    setProps(S.fall?[0,0,0,0]:[.5,.5,.5,.5],dt,[1,-1,1,-1]);
    setTarget(S.fall?null:3);setWind(S.gust);setAxes(false);
  },
