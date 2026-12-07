@@ -792,18 +792,18 @@ const steps=[
      l:[.68,.38,.38,.68],r:[.38,.68,.68,.38],cw:[.38,.68,.38,.68],ccw:[.68,.38,.68,.38],
      up:[.72,.72,.72,.72],dn:[.3,.3,.3,.3]};
    S.bars=M[S.cmd]||M.h;
-   if(S.cmd==='cw'||S.cmd==='ccw')S.yaw+=(S.cmd==='cw'?1:-1)*.9*dt;
-   if(S.cmd==='up')S.hoverAlt=Math.min(3.2,S.hoverAlt+.7*dt);
-   if(S.cmd==='dn')S.hoverAlt=Math.max(.8,S.hoverAlt-.7*dt);
-   if(S.cmd==='f')S.dy-=32*dt;if(S.cmd==='b')S.dy+=32*dt;
-   if(S.cmd==='l')S.dx-=32*dt;if(S.cmd==='r')S.dx+=32*dt;
+   if(S.cmd==='cw'||S.cmd==='ccw')S.yaw+=(S.cmd==='cw'?1:-1)*.45*dt;
+   if(S.cmd==='up')S.hoverAlt=Math.min(3.2,S.hoverAlt+.35*dt);
+   if(S.cmd==='dn')S.hoverAlt=Math.max(.8,S.hoverAlt-.35*dt);
+   if(S.cmd==='f')S.dy-=14*dt;if(S.cmd==='b')S.dy+=14*dt;
+   if(S.cmd==='l')S.dx-=14*dt;if(S.cmd==='r')S.dx+=14*dt;
    S.dx=Math.max(-110,Math.min(110,S.dx));S.dy=Math.max(-80,Math.min(80,S.dy));
  },
  tick3:(dt)=>{
    const tp=S.cmd==='f'?-.17:(S.cmd==='b'?.17:0);
    const tr=S.cmd==='l'?-.20:(S.cmd==='r'?.20:0);
-   S._p+=(tp-S._p)*Math.min(1,dt*6);
-   S._r+=(tr-S._r)*Math.min(1,dt*6);
+   S._p+=(tp-S._p)*Math.min(1,dt*3);
+   S._r+=(tr-S._r)*Math.min(1,dt*3);
    putDrone({alt:S.hoverAlt,pitch:S._p,roll:S._r,yaw:-S.yaw,x:S.dx/110*.9,z:S.dy/80*.75});
    setProps(S.bars,dt,[1,-1,1,-1]);
    setTarget(null);setWind(false);setAxes(false);
