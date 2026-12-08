@@ -572,13 +572,6 @@ const steps=[
    else{
      plate(W/2-78,16,156,40);
      T('四个桨同向转',W/2,43,16,C.cyan,'center','700');
-     if(R3&&R3.ok){
-       const c=proj3(R3.drone),r=112;
-       ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.setLineDash([6,6]);
-       ctx.beginPath();ctx.arc(c.x,c.y,r,-1.15,1.15);ctx.stroke();ctx.setLineDash([]);
-       arrow(c.x+r*Math.cos(1.15),c.y+r*Math.sin(1.15),
-             c.x+r*Math.cos(.65),c.y+r*Math.sin(.65),C.red,2);
-     }
      T('发生了什么？机身被反作用力带着转',W/2,H-24,16,C.gold,'center','700');
    }
  }
