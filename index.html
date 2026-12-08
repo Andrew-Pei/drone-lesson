@@ -512,18 +512,29 @@ const steps=[
    const cols=['#8fa3c8','#8fa3c8',C.cyan,C.orange];
    T('气流吹过桨叶',W/2,40,17,C.text,'center','700');
    T('气流 →',40,120,13,C.blue);
-   /* 风洞流线：虚线持续向右流动，按桨叶形状向下/向上偏转 */
+   /* 风洞流线：平滑位移场绕流，尾流里下洗/上洗 */
    const lift=p===2?1:(p===3?-1:0);
+   const TEc=W/2+148, yTE=255+148*Math.tan(10*Math.PI/180);
+   const TB=[[7,7],[44,44],[44,10],[10,44]][p<0?0:p];   /* 上、下表面厚度 */
+   const smooth=t=>t*t*(3-2*t);
+   function flowY(x,y0){
+     const sd=y0-255, side=sd>=0?1:-1, ad=Math.abs(sd);
+     const tSide=side<0?TB[0]:TB[1];
+     const A=tSide*1.15+6, sig=tSide*.9+10;
+     const push=side*A*Math.exp(-Math.pow(ad/sig,2))*Math.exp(-Math.pow((x-W/2)/210,4));  /* 绕流：越贴近叶片推开越多 */
+     const wake=lift*28*Math.exp(-Math.pow((y0-yTE)/110,2))*smooth(Math.min(1,Math.max(0,(x-TEc)/260)));
+     return y0+push+wake;
+   }
    ctx.save();
    ctx.strokeStyle='rgba(91,157,255,.5)';ctx.lineWidth=1.5;
    ctx.setLineDash([13,11]);ctx.lineDashOffset=-t*70;
-   for(let i=0;i<8;i++){
-     const y=150+i*30;
-     ctx.beginPath();ctx.moveTo(40,y);
-     if(lift!==0){
-       const k=1-Math.min(1,Math.abs(y-255)/150);
-       ctx.bezierCurveTo(250,y,520,y,710,y+lift*(24+34*k));
-     }else ctx.lineTo(710,y);
+   for(let i=0;i<10;i++){
+     const y0=145+i*26;
+     ctx.beginPath();
+     for(let x=40;x<=710;x+=8){
+       const y=flowY(x,y0);
+       x===40?ctx.moveTo(x,y):ctx.lineTo(x,y);
+     }
      ctx.stroke();
    }
    ctx.restore();
@@ -536,7 +547,7 @@ const steps=[
      ctx.restore();
    }else{
      ctx.save();ctx.setLineDash([7,8]);
-     rr(W/2-165,205,330,100,12,null,'rgba(255,209,102,.42)',2);
+     rr(W/2-165,205,330,100,12,'rgba(6,12,24,.72)','rgba(255,209,102,.42)',2);
      ctx.restore();
      T('?',W/2,272,30,'rgba(255,209,102,.6)','center','700');
    }
