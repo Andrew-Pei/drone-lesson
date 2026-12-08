@@ -244,11 +244,11 @@ function T(s,x,y,sz,col,align,weight){ctx.font=(weight||'400')+' '+sz+'px '+F;
 function rr(x,y,w,h,r,fill,stroke,lw){ctx.beginPath();
   if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
   if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}}
-function arrow(x1,y1,x2,y2,col,lw){ctx.strokeStyle=col;ctx.lineWidth=lw||2;
+function arrow(x1,y1,x2,y2,col,lw,hd){const h=hd||9;ctx.strokeStyle=col;ctx.lineWidth=lw||2;
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
   const a=Math.atan2(y2-y1,x2-x1);ctx.beginPath();ctx.moveTo(x2,y2);
-  ctx.lineTo(x2-9*Math.cos(a-.45),y2-9*Math.sin(a-.45));
-  ctx.lineTo(x2-9*Math.cos(a+.45),y2-9*Math.sin(a+.45));ctx.closePath();ctx.fillStyle=col;ctx.fill();}
+  ctx.lineTo(x2-h*Math.cos(a-.52),y2-h*Math.sin(a-.52));
+  ctx.lineTo(x2-h*Math.cos(a+.52),y2-h*Math.sin(a+.52));ctx.closePath();ctx.fillStyle=col;ctx.fill();}
 const ARM=[[-1,-1],[1,-1],[1,1],[-1,1]];
 /* 俯视四旋翼 */
 function droneTop(cx,cy,sc,o){
@@ -552,12 +552,12 @@ const steps=[
      T('?',W/2,272,30,'rgba(255,209,102,.6)','center','700');
    }
    if(p===2){
-     arrow(650,300,650,165,C.green,4);
-     T('升力',650,145,15,C.green,'center','700');
+     arrow(650,308,650,152,C.green,8,32);
+     T('升力',650,128,19,C.green,'center','700');
      T('气流向下偏 · 飞机被托起',W/2,430,15,C.green,'center');
    }else if(p===3){
-     arrow(650,210,650,345,C.red,4);
-     T('力朝下',650,368,15,C.red,'center','700');
+     arrow(650,202,650,358,C.red,8,32);
+     T('力朝下',650,384,19,C.red,'center','700');
      T('气流向上偏 · 飞机被往下按',W/2,430,15,C.red,'center');
    }else if(p>=0){
      T('气流直穿 · 几乎没有升力',W/2,430,15,C.muted,'center');
