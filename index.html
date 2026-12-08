@@ -559,20 +559,26 @@ const steps=[
  ctrls:()=>`<div class="row">
   <button class="primary" data-act="fly">通电起飞</button>
   <button data-act="stopfly">断电重来</button></div>`,
- reset:()=>{S.fly=false;S.spin=0;S.yaw=0;S.spinV=0;},
+ reset:()=>{S.fly=false;S.spin=0;S.yaw=0;S.spinV=0;S.alt=0;},
  d3:true,
- tick:(dt)=>{if(S.fly){S.spinV=Math.min(95,S.spinV+18*dt);S.yaw-=S.spinV*Math.PI/180*dt;}},
+ tick:(dt)=>{if(S.fly){
+   S.spinV=Math.min(95,S.spinV+18*dt);S.yaw-=S.spinV*Math.PI/180*dt;
+   S.alt+=0.8*dt;                                    /* 没有高度控制：一直爬升 */
+ }},
  tick3:(dt)=>{
-   putDrone({alt:1.6,yaw:-S.yaw});
+   putDrone({alt:S.alt,yaw:-S.yaw});
    setProps(S.fly?[1,1,1,1]:[0,0,0,0],dt,[1,1,1,1]);
    setTarget(null);setWind(false);setAxes(false);
  },
  draw:()=>{if(noWebGL())return;hud();
-   if(!S.fly)T('点「通电起飞」，盯住机身',W/2,H-24,15,C.muted,'center');
+   if(!S.fly)T('点「通电起飞」，盯住机身和高度',W/2,H-24,15,C.muted,'center');
    else{
-     plate(W/2-78,16,156,40);
-     T('四个桨同向转',W/2,43,16,C.cyan,'center','700');
-     T('发生了什么？机身被反作用力带着转',W/2,H-24,16,C.gold,'center','700');
+     plate(20,20,206,76);
+     T('当前高度',32,44,13,C.muted);
+     T(S.alt.toFixed(2)+' m',32,78,26,C.text,'left','700');
+     T(S.alt>4.6?'已经升出画面 —— 没有高度控制，停不下来'
+                :'四个桨同向转：机身打转，高度一直涨',
+       W/2,H-24,16,C.gold,'center','700');
    }
  }
 },
@@ -1016,7 +1022,7 @@ document.addEventListener('click',e=>{
      fb(msgs[S.pick][0],msgs[S.pick][1]);
      break;}
    case 'fly': S.fly=true;S.spinV=0;break;
-   case 'stopfly': S.fly=false;S.spinV=0;S.yaw=0;S.spin=0;fb('断电，重新来。');break;
+   case 'stopfly': S.fly=false;S.spinV=0;S.yaw=0;S.spin=0;S.alt=0;fb('断电，重新来。');break;
    case 'alldir': S.dirs=[1,1,1,1];S.yaw=0;fb('恢复同向，观察机身。');break;
    case 'fly2': S.fly=true;S.alt=0;fb('观察高度读数：它会自己停下来吗？');break;
    case 'stop2': S.fly=false;S.alt=0;fb('断电，重新来。');break;
