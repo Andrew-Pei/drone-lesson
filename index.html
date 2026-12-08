@@ -560,14 +560,26 @@ const steps=[
   <button class="primary" data-act="fly">通电起飞</button>
   <button data-act="stopfly">断电重来</button></div>`,
  reset:()=>{S.fly=false;S.spin=0;S.yaw=0;S.spinV=0;},
- draw:(dt,t)=>{bg();
-   if(S.fly){S.spinV=Math.min(95,S.spinV+18*dt);S.yaw-=S.spinV*Math.PI/180*dt;}
-   droneTop(W/2,H/2,155,{t,yaw:S.yaw,dirs:[1,1,1,1],thr:[S.fly?1:0,S.fly?1:0,S.fly?1:0,S.fly?1:0]});
-   if(S.fly){
-     ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.setLineDash([6,6]);
-     ctx.beginPath();ctx.arc(W/2,H/2,205,-1.2,1.2);ctx.stroke();ctx.setLineDash([]);
-     arrow(W/2+205*Math.cos(1.2),H/2+205*Math.sin(1.2),W/2+205*Math.cos(0.7),H/2+205*Math.sin(0.7),C.red,3);
-     T('发生了什么？',W/2,H-30,18,C.gold,'center','700');
+ d3:true,
+ tick:(dt)=>{if(S.fly){S.spinV=Math.min(95,S.spinV+18*dt);S.yaw-=S.spinV*Math.PI/180*dt;}},
+ tick3:(dt)=>{
+   putDrone({alt:1.6,yaw:-S.yaw});
+   setProps(S.fly?[1,1,1,1]:[0,0,0,0],dt,[1,1,1,1]);
+   setTarget(null);setWind(false);setAxes(false);
+ },
+ draw:()=>{if(noWebGL())return;hud();
+   if(!S.fly)T('点「通电起飞」，盯住机身',W/2,H-24,15,C.muted,'center');
+   else{
+     plate(W/2-78,16,156,40);
+     T('四个桨同向转',W/2,43,16,C.cyan,'center','700');
+     if(R3&&R3.ok){
+       const c=proj3(R3.drone),r=112;
+       ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.setLineDash([6,6]);
+       ctx.beginPath();ctx.arc(c.x,c.y,r,-1.15,1.15);ctx.stroke();ctx.setLineDash([]);
+       arrow(c.x+r*Math.cos(1.15),c.y+r*Math.sin(1.15),
+             c.x+r*Math.cos(.65),c.y+r*Math.sin(.65),C.red,2);
+     }
+     T('发生了什么？机身被反作用力带着转',W/2,H-24,16,C.gold,'center','700');
    }
  }
 },
@@ -576,24 +588,46 @@ const steps=[
  brief:'不换零件。点画面里的桨叶切换转向，试着让机身停下来。',
  ctrls:()=>`<div class="row"><button data-act="alldir">全部恢复同向</button></div>`,
  reset:()=>{S.dirs=[1,1,1,1];S.yaw=0;},
- click:(x,y)=>{
-   const d=155*.62, cx=W/2,cy=H/2, a=S.yaw||0, ca=Math.cos(a), sa=Math.sin(a);
-   let best=-1,bd=1e9;
-   ARM.forEach((p,i)=>{
-     const ox=p[0]*d, oy=p[1]*d;
-     const mx=cx+ox*ca-oy*sa, my=cy+ox*sa+oy*ca;   /* 跟随机身旋转后的电机位置 */
-     const dx=x-mx,dy=y-my,dd=dx*dx+dy*dy;
-     if(dd<bd){bd=dd;best=i;}
-   });
-   if(bd<(155*.40)**2){S.dirs[best]*=-1;
-     fb('切换了桨 '+(best+1)+' 的转向。');}
- },
- draw:(dt,t)=>{bg();
+ d3:true,
+ tick:(dt)=>{
    const net=S.dirs.reduce((a,b)=>a+b,0);
    if(net!==0)S.yaw-=net*0.28*dt;
-   droneTop(W/2,H/2,155,{t,yaw:S.yaw,dirs:S.dirs,thr:[.8,.8,.8,.8],tags:true});
+ },
+ tick3:(dt)=>{
+   putDrone({alt:1.6,yaw:-S.yaw});
+   setProps([.8,.8,.8,.8],dt,S.dirs);
+   setTarget(null);setWind(false);setAxes(false);
+ },
+ click:(x,y)=>{
+   if(!R3||!R3.ok)return;
+   let best=-1,bd=1e9;
+   R3.motors.forEach((m,i)=>{
+     const p=proj3(m);if(!p.ok)return;
+     const dx=x-p.x,dy=y-p.y,dd=dx*dx+dy*dy;
+     if(dd<bd){bd=dd;best=i;}
+   });
+   if(best>=0&&bd<28*28){S.dirs[best]*=-1;
+     fb('切换了桨 '+(best+1)+' 的转向。');}
+ },
+ draw:()=>{if(noWebGL())return;hud();
+   plate(18,18,168,112);
+   S.dirs.forEach((d,i)=>{
+     const col=d>0?C.cyan:C.orange;
+     T('桨 '+(i+1)+'   '+(d>0?'顺时针':'逆时针'),30,42+i*22,14,col,'left','700');
+   });
+   if(R3&&R3.ok){
+     R3.motors.forEach((m,i)=>{
+       const p=proj3(m);if(!p.ok)return;
+       const col=S.dirs[i]>0?C.cyan:C.orange;
+       ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);
+       ctx.fillStyle='rgba(6,12,24,.78)';ctx.fill();
+       ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+       T((i+1)+'',p.x,p.y+5,13,col,'center','700');
+     });
+   }
    const ok=(S.dirs[0]===S.dirs[2]&&S.dirs[1]===S.dirs[3]&&S.dirs[0]!==S.dirs[1]);
-   T(ok?'✔ 停住了':'✘ 还在转',W/2,H-28,16,ok?C.green:C.red,'center','700');
+   plate(W/2-78,H-58,156,40);
+   T(ok?'✔ 停住了':'✘ 还在转',W/2,H-31,17,ok?C.green:C.red,'center','700');
    if(ok)fb('停住了。看看四个桨的转向，你发现了什么规律？','good');
  }
 },
@@ -732,7 +766,7 @@ const steps=[
  reset:()=>{S.roll=0;S.bars=[.5,.5,.5,.5];},
  d3:true,
  tick:(dt)=>{
-   S.roll+=(-S.roll*3.4)*dt;
+   S.roll+=(-S.roll*1.7)*dt;
    const c=Math.max(-.32,Math.min(.32,S.roll*.75));
    S.bars=[.5-c,.5+c,.5+c,.5-c].map(v=>Math.max(.08,Math.min(.95,v)));
  },
