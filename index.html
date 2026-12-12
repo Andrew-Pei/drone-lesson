@@ -353,7 +353,7 @@ function ensure3D(){
   pad.rotation.x=-Math.PI/2;pad.position.y=.014;scene.add(pad);
 
   /* ---- 机体 ---- */
-  const drone=new THREE.Group();drone.scale.set(1.22,1.22,1.22);scene.add(drone);
+  const drone=new THREE.Group();drone.scale.set(1.22,1.22,1.22);drone.rotation.order='YXZ';scene.add(drone);
   const bodyMat=new THREE.MeshStandardMaterial({color:0x20344f,roughness:.55,metalness:.25});
   const darkMat=new THREE.MeshStandardMaterial({color:0x111d30,roughness:.75,metalness:.2});
   const goldMat=new THREE.MeshStandardMaterial({color:0xffd166,roughness:.4,metalness:.3,emissive:0x2b2000});
@@ -448,7 +448,7 @@ function setProps(thr,dt,dirs){
   R3.props.forEach((p,i)=>{
     p.dir=(dirs&&dirs[i]!=null)?dirs[i]:1;
     const s=Math.max(0,Math.min(1,thr&&thr[i]!=null?thr[i]:.5));
-    p.grp.rotation.y+=p.dir*(s*52)*dt;      /* 转速为 0 时桨叶完全不动 */
+    p.grp.rotation.y-=p.dir*(s*42)*dt;      /* 转速为 0 时桨叶完全不动；+dir 对应俯视顺时针 */
     p.disc.material.opacity=.015+s*.15;
     p.disc.material.color.setHex(p.dir>0?0x37e2d5:0xff9f43);
   });
@@ -537,7 +537,7 @@ const steps=[
    T('气流 →',40,120,13,C.blue);
    /* 风洞流线：平滑位移场绕流，尾流里下洗/上洗 */
    const lift=p===2?1:(p===3?-1:0);
-   const TEc=W/2+148, yTE=255+148*Math.tan(10*Math.PI/180);
+   const TEc=W/2+148, yTE=255+(p===3?-1:1)*148*Math.tan(10*Math.PI/180);
    const TB=[[7,7],[44,44],[44,10],[10,44]][p<0?0:p];   /* 上、下表面厚度 */
    const smooth=t=>t*t*(3-2*t);
    function flowY(x,y0){
@@ -593,7 +593,7 @@ const steps=[
  ctrls:()=>`<div class="row">
   <button class="primary" data-act="fly">通电起飞</button>
   <button data-act="stopfly">断电重来</button></div>`,
- reset:()=>{S.fly=false;S.spin=0;S.yaw=0;S.spinV=0;S.alt=0;},
+ reset:()=>{S.fly=false;S.yaw=0;S.spinV=0;S.alt=0;},
  d3:true,
  tick:(dt)=>{if(S.fly){
    S.spinV=Math.min(95,S.spinV+18*dt);S.yaw-=S.spinV*Math.PI/180*dt;
@@ -637,7 +637,12 @@ const steps=[
      if(dd<bd){bd=dd;best=i;}
    });
    if(best>=0&&bd<28*28){S.dirs[best]*=-1;
-     fb('切换了桨 '+(best+1)+' 的转向。');}
+     const net=S.dirs.reduce((a,b)=>a+b,0);
+     if(net===0){
+       const diag=S.dirs[0]===S.dirs[2]&&S.dirs[1]===S.dirs[3];
+       fb(diag?'停住了。看看四个桨的转向，你发现了什么规律？':
+         '机身停住了（两顺两逆抵消了扭力）。再试试对角同向，真机那样才不会在转向时歪斜。','good');
+     }else fb('切换了桨 '+(best+1)+' 的转向。');}
  },
  draw:()=>{if(noWebGL())return;hud();
    plate(18,18,168,112);
@@ -655,10 +660,9 @@ const steps=[
        T((i+1)+'',p.x,p.y+5,13,col,'center','700');
      });
    }
-   const ok=(S.dirs[0]===S.dirs[2]&&S.dirs[1]===S.dirs[3]&&S.dirs[0]!==S.dirs[1]);
+   const ok=S.dirs.reduce((a,b)=>a+b,0)===0;
    plate(W/2-78,H-58,156,40);
    T(ok?'✔ 停住了':'✘ 还在转',W/2,H-31,17,ok?C.green:C.red,'center','700');
-   if(ok)fb('停住了。看看四个桨的转向，你发现了什么规律？','good');
  }
 },
 /* 4 */{
@@ -711,7 +715,7 @@ const steps=[
   <input id="tgt" type="range" min="1" max="4.5" step="0.1" value="3">
   <div class="row"><button data-act="resetctrl">回到地面</button>
   <button data-act="windon">去室外（有风）</button></div>`,
- reset:()=>{S.alt=0;S.v=0;S.thr=.5;S.target=3;S.wind=false;S.judge='低于目标';},
+ reset:()=>{S.alt=0;S.v=0;S.thr=.5;S.target=3;S.judge='低于目标';},
  d3:true,
  tick:(dt,t)=>{
    const err=S.target-S.alt;
@@ -719,7 +723,7 @@ const steps=[
    S.thr=Math.max(.04,Math.min(1,des));
    S.judge=err>.06?'低于目标':(err<-.06?'高于目标':'接近目标');
    const a=(S.thr-.5)*9.2;
-   S.v=(S.v+a*dt)*.992;S.alt+=S.v*dt;if(S.alt<0){S.alt=0;S.v=0;}
+   S.v=S.v*Math.exp(-.48*dt)+a*dt;S.alt+=S.v*dt;if(S.alt<0){S.alt=0;S.v=0;}
  },
  tick3:(dt)=>{
    putDrone({alt:S.alt});
@@ -776,7 +780,8 @@ const steps=[
  tick3:(dt)=>{
    const vr=Math.min(Math.PI/2,S.phi);                 /* 姿态就用真实倾角，不再为防穿地在视觉上打折 */
    putDrone({alt:S.alt,x:S.wx||0,roll:-vr,pitch:S.phi*.10,yaw:S.phi*.06});
-   setProps(S.fall?[0,0,0,0]:[.5,.5,.5,.5],dt,[1,-1,1,-1]);
+   const thr=S.fall?0:(S.gust?Math.min(1,.5/Math.max(.2,Math.cos(S.phi))):0.5);
+   setProps([thr,thr,thr,thr],dt,[1,-1,1,-1]);
    setTarget(S.fall?null:3);setWind(S.gust);setAxes(false);
  },
  draw:()=>{if(noWebGL())return;hud();
@@ -856,7 +861,6 @@ const steps=[
    if(Math.abs(S.roll)>0.03){
      const side=S.roll>0?'右侧':'左侧';
      T(side+'偏低',W/2,H-28,19,C.green,'center','700');
-     fb('比较四个桨的百分比：哪一侧更快？');
    }else T('姿态水平，四个桨转速相同',W/2,H-28,18,'rgba(233,241,255,.72)','center');
  }
 },
@@ -1087,7 +1091,6 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,v=el.dataset;
   switch(a){
-   case 'go': go(+v.to); break;
    case 'blade': {
      S.pick=+v.i;
      document.querySelectorAll('.blade').forEach((b,j)=>b.classList.toggle('pick',j===S.pick));
@@ -1099,7 +1102,7 @@ document.addEventListener('click',e=>{
      fb(msgs[S.pick][0],msgs[S.pick][1]);
      break;}
    case 'fly': S.fly=true;S.spinV=0;break;
-   case 'stopfly': S.fly=false;S.spinV=0;S.yaw=0;S.spin=0;S.alt=0;fb('断电，重新来。');break;
+   case 'stopfly': S.fly=false;S.spinV=0;S.yaw=0;S.alt=0;fb('断电，重新来。');break;
    case 'alldir': S.dirs=[1,1,1,1];S.yaw=0;fb('恢复同向，观察机身。');break;
    case 'fly2': S.fly=true;S.alt=0;fb('观察高度读数：它会自己停下来吗？');break;
    case 'stop2': S.fly=false;S.alt=0;fb('断电，重新来。');break;
@@ -1111,15 +1114,15 @@ document.addEventListener('click',e=>{
      else fb('再想想：跟「3 米」直接比较的是哪一个量？','bad');
      break;}
    case 'resetctrl': S.alt=0;S.v=0;fb('回到地面，重新爬升。');break;
-   case 'windon': go(8);break;
+   case 'windon': go(8,{all:true});break;
    case 'gust': S.gust=true;fb('观察：机身还能保持水平吗？');break;
    case 'resetgust': S.alt=3;S.phi=0;S.vx=0;S.vz=0;S.wx=0;S.gust=false;S.fall=false;fb('重新悬停。');break;
    case 'zeropose': S.r=0;S.p=0;S.y=0;
      ['rsl','psl','ysl'].forEach(id=>$(id).value=0);
      $('rv').textContent='0°';$('pv').textContent='0°';$('yv').textContent='0°';break;
-   case 'push': S.roll=0.42;fb('机身向右歪了，看四个桨怎么反应。');break;
-   case 'pushL': S.roll=-0.42;fb('机身向左歪了，看四个桨怎么反应。');break;
-   case 'level': S.roll=0;fb('恢复水平。');break;
+   case 'push': S.roll=0.42;fb('机身向右歪了，比较四个桨的百分比：哪一侧更快？');break;
+   case 'pushL': S.roll=-0.42;fb('机身向左歪了，比较四个桨的百分比：哪一侧更快？');break;
+   case 'level': S.roll=0;fb('恢复水平，四个桨转速重新回到一致。');break;
    case 'cmd': {
      S.cmd=v.c;
      document.querySelectorAll('[data-act="cmd"]').forEach(b=>b.classList.toggle('sel',b.dataset.c===v.c));
@@ -1166,8 +1169,12 @@ function loop(now){
 }
 go(0);requestAnimationFrame(loop);
 /* 支持 #3 直接定位某一页（与目录编号一致），方便课前打开 */
-const h=(location.hash||'').match(/#(\d+)/);
-if(h){const n=parseInt(h[1],10)-1;if(n>=0&&n<TOTAL)go(n,{all:true});}
+function applyHash(){
+  const h=(location.hash||'').match(/#(\d+)/);
+  if(h){const n=parseInt(h[1],10)-1;if(n>=0&&n<TOTAL)go(n,{all:true});}
+}
+applyHash();
+addEventListener('hashchange',applyHash);
 </script>
 </body>
 </html>
